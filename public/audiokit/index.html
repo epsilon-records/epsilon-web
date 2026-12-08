@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-product="label-site">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AudioKit — audio analysis and processing API · Epsilon Records</title>
 <meta name="description" content="Send AudioKit a file and a job type. It checks the file, does the work and calls your webhook: loudness, tempo, key, fingerprints, genre and mood tags, transcodes and previews, with provenance on every result.">
 <link rel="canonical" href="https://epsilonrecords.com/audiokit/">
-<meta name="theme-color" content="#0e0f11">
+<meta name="theme-color" content="#f5fdda">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Epsilon Records">
 <meta property="og:title" content="AudioKit — audio analysis and processing API">
@@ -26,6 +26,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/styles.css">
+<script src="/theme.js"></script>
 <script src="/nav.js" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"AudioKit","applicationCategory":"DeveloperApplication","operatingSystem":"Web","url":"https://audiokit.ai","description":"Audio analysis and processing API: send a file and a job, get the result by webhook.","publisher":{"@type":"Organization","@id":"https://epsilonrecords.com/#organization","name":"Epsilon Records"}}
@@ -140,6 +141,7 @@
     <div class="footer-brand">
       <strong>Epsilon Records</strong>
       <span>Amsterdam · independent electronic music and software</span>
+      <div data-theme-switch></div>
     </div>
     <nav aria-label="Footer">
       <a href="/labelkit/">LabelKit</a>
