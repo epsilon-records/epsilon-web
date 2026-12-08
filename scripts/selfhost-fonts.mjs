@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Historical: this script vendored IBM Plex. Since shared 0114 the site uses Space Grotesk and
+// JetBrains Mono, whose files and fonts.css were vendored by hand from the @fontsource npm packages.
+// Kept as the record of how the earlier files were made. Running it would overwrite fonts.css.
 // One-off: vendor the IBM Plex woff2 subsets the site actually uses (latin,
 // latin-ext) into public/fonts/ and emit public/fonts.css. Re-run when the
 // family changes faces or weights; the output is committed, the script is the

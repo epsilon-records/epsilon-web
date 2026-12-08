@@ -69,7 +69,7 @@ Both are still manageable at this size, but the repetition is now real. If the s
 
 ## Design
 
-The "B+C" direction ([epsilon-web 0002](https://github.com/epsilon-records/knowledge/blob/main/epsilon-web/decisions/0002-private-static-site-b-plus-c.md), [ERMS 0009](https://github.com/epsilon-records/knowledge/blob/main/labelkit/decisions/0009-ui-direction-b-plus-c.md)): dark ground, one lime accent, a Swiss-grid structure, IBM Plex Sans + Mono, thin rules and square corners. The tokens at the top of `public/styles.css` are the same ones the ERMS UI uses, so the front doors share one language.
+The neobrutalism look ([shared 0113](https://github.com/epsilon-records/knowledge/blob/main/shared/decisions/0113-neobrutalism-look-on-our-stack-all-five-sites.md), [shared 0114](https://github.com/epsilon-records/knowledge/blob/main/shared/decisions/0114-neobrutalism-look-light-default-own-accents-one-font.md)), shared by all five Epsilon sites: a light ground tinted from the lime accent, white surfaces, 2 px black borders, hard shadows, Space Grotesk and JetBrains Mono, with the accent as a flat fill under black ink. Light is the default; `public/theme.js` adds a Light / Dark / System switch in the footer and keeps the choice in the browser. The token block at the top of `public/styles.css` is a verbatim mirror of the shared canon, so the front doors share one language. It replaced the earlier dark "B+C" direction ([epsilon-web 0002](https://github.com/epsilon-records/knowledge/blob/main/epsilon-web/decisions/0002-private-static-site-b-plus-c.md)).
 
 ## Deploy
 
