@@ -1376,6 +1376,8 @@ h3 { font-weight: var(--weight-heading); }
 .ticks li::before { font-weight: 700; }
 .band { background: var(--accent); color: var(--on-accent); border-top: var(--border-width) solid var(--line); border-bottom: var(--border-width) solid var(--line); }
 .band h2, .band .kicker, .band p { color: var(--on-accent); }
+/* On the accent band the focus ring takes the band's own ink, in both themes. */
+.band { --focus-color: var(--on-accent); }
 .contact-grid { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .contact-cell dt { font-weight: 700; }
 .socials a { background: var(--surface); color: var(--text); border-radius: var(--radius); font-weight: 700; box-shadow: var(--shadow); transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
@@ -1402,6 +1404,7 @@ main > .band:last-child { border-bottom: 0; }
 @media (max-width: 760px) and (scripting: enabled) {
   .nav-links a:not(.btn) { border-bottom: 1px solid var(--line); }
   .nav-links a[aria-current="page"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+  .nav-links a[aria-current="page"]:not(.btn):hover { color: var(--on-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .socials a { transition: none; }
@@ -1413,5 +1416,8 @@ main > .band:last-child { border-bottom: 0; }
 .theme-switch label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 var(--space-4); font: 700 var(--step--1)/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); cursor: pointer; }
 .theme-switch label + label { border-left: var(--border-width) solid var(--line-control); }
 .theme-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.theme-switch label:has(input:checked) { background: var(--accent); color: var(--on-accent); }
+/* The checked segment is the accent fill, marked by an underline too: the fill alone is 1.3:1 against white. */
+.theme-switch label:has(input:checked) { background: var(--accent); color: var(--on-accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .theme-switch label:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(var(--focus-offset) * -1 - var(--focus-width)); }
+/* On the accent fill the ring takes the fill's own ink, in both themes. */
+.theme-switch label:has(input:checked:focus-visible) { outline-color: var(--on-accent); }
