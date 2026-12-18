@@ -114,7 +114,7 @@ Add Cache-Control `public, max-age=0, must-revalidate` for /styles.css (unchange
 
 ## Storybook at storybook.epsilonrecords.com
 
-Separate public Netlify site epsilon-storybook based in storybook-hub/. Keep package.json private ESM, package-lock.json and dev dependencies storybook and @storybook/html-vite ^10.6.7, vite ^8.3.8. Node 22, run `npm ci` there then `npm run storybook` for port 6007 or `npm run build` for dist/. Hosting runs `npm ci && npm run build` and publishes dist/. Never include that output in public/.
+Separate public Netlify site epsilon-storybook based in storybook-hub/. Keep package.json private ESM, package-lock.json and dev dependencies storybook and @storybook/html-vite ^10.6.7, vite ^8.3.8. Use Node 22.12.0 or later in the 22.x series for the locked Vite and Rolldown packages. Run `npm ci` there then `npm run storybook` for port 6007 or `npm run build` for dist/. Hosting runs `npm ci && npm run build` and publishes dist/. Never include that output in public/.
 
 - .storybook/main.js uses @storybook/html-vite with empty options and ../stories/*.stories.js. Compose sidebar refs `labelkit` (LabelKit, https://storybook.labelkit.co) and `audiokit` (AudioKit, https://storybook.audiokit.ai).
 - stories/welcome.stories.js exports Epsilon/Welcome with padded layout and Overview rendering an “Epsilon Storybook” main in system sans, 40em maximum and 1.5 line height. Explain separate builds, sidebar browsing and made-up data only. List links to both ref roots with trailing slash and target=_top to exit the preview iframe.
