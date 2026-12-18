@@ -1421,3 +1421,49 @@ main > .band:last-child { border-bottom: 0; }
 .theme-switch label:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(var(--focus-offset) * -1 - var(--focus-width)); }
 /* On the accent fill the ring takes the fill's own ink, in both themes. */
 .theme-switch label:has(input:checked:focus-visible) { outline-color: var(--on-accent); }
+
+/* Merch shares the site buttons, section rhythm and colour tokens. */
+.merch-grid, .merch-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 28px;
+  margin-block: 28px;
+}
+.merch-grid a, .merch-detail > div {
+  padding: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.merch-grid a { box-shadow: var(--shadow); }
+.merch-grid a:hover { box-shadow: none; text-decoration: underline; }
+.merch-grid strong { display: block; margin-block: 16px 4px; font-size: 1.25rem; }
+.merch-grid img, .merch-detail img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+.merch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-block: 24px; }
+.merch-row strong, .merch-row a:first-child { flex: 1 1 30%; overflow-wrap: anywhere; }
+.shop select {
+  display: block;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+.merch-detail select { width: 100%; margin-top: 10px; }
+.shop h1 { font-size: clamp(2.4rem, 6vw, 5rem); overflow-wrap: anywhere; }
+.shop .btn { font-family: inherit; min-width: 44px; cursor: pointer; }
+.shop .btn:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; transform: none; cursor: default; }
+.shop #cart { scroll-margin-top: 100px; }
+.shop #notice { font-weight: 700; }
+.merch-detail p { margin-block: 20px; }
+.shop #catalog { display: flow-root; }
+.shop #cart p { margin-block: 16px; }
+.shop #cart .merch-row { border-bottom: var(--border-width) solid var(--line); padding-bottom: 20px; }
+@media (max-width: 640px) {
+  .shop #cart strong { flex-basis: 100%; }
+}

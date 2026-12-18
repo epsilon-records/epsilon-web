@@ -25,7 +25,7 @@
   for = "/*"
   [headers.values]
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self' https://app.kit.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' https://imgproxy.fourthwall.com; connect-src 'self' https://cloudflareinsights.com https://storefront-api.fourthwall.com; form-action 'self' https://app.kit.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
@@ -38,6 +38,12 @@
   for = "/styles.css"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Open tabs recheck approval before cart creation and checkout.
+[[headers]]
+  for = "/merch/config.json"
+  [headers.values]
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/favicon.svg"
@@ -108,19 +114,11 @@
   to = "/anr-guide/"
   status = 301
 
-# The shop is gone: /merch and its ~38 product URLs 301 to the external store (0003).
-
-[[redirects]]
-  from = "/merch"
-  to = "https://epsilonrecords.bandcamp.com"
-  status = 301
-  force = true
-
+# Existing files serve the native store. Only missing legacy product paths redirect (0003).
 [[redirects]]
   from = "/merch/*"
   to = "https://epsilonrecords.bandcamp.com"
   status = 301
-  force = true
 
 # Membership, onboarding, cart and accounts are dropped (0003): 410 Gone, not a
 # redirect, so search engines drop them instead of following them somewhere else.
