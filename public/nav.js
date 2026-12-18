@@ -18,3 +18,28 @@
   });
   matchMedia('(min-width: 761px)').addEventListener('change', (e) => { if (e.matches) set(false); });
 })();
+
+// Activation checklist in MERCH.md. Only a public Storefront token belongs here.
+(() => {
+  const shop = {
+    approved: false,
+    token: '',
+    checkoutHost: '',
+    collections: [],
+    currencies: [],
+    // Approved album URL → product slug
+    releases: {},
+  };
+  if (!shop.approved || !shop.token || !shop.checkoutHost || !shop.collections.length || !shop.currencies.length) return;
+  const link = document.createElement('a');
+  link.href = '/merch/';
+  link.textContent = 'Merch';
+  const store = document.querySelector('.shop');
+  if (store) link.setAttribute('aria-current', 'page');
+  document.querySelector('#site-nav .btn')?.before(link);
+  if (store || location.pathname === '/') {
+    import('/merch/store.js').then(module => module.start(shop)).catch(() => {
+      if (store) document.querySelector('#notice').textContent = 'Please reload to try again.';
+    });
+  }
+})();
