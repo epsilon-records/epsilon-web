@@ -20,17 +20,17 @@
 })();
 
 // Activation checklist in MERCH.md. Only a public Storefront token belongs here.
-(() => {
-  const shop = {
-    approved: false,
-    token: '',
-    checkoutHost: '',
-    collections: [],
-    currencies: [],
-    // Approved album URL → product slug
-    releases: {},
-  };
-  if (!shop.approved || !shop.token || !shop.checkoutHost || !shop.collections.length || !shop.currencies.length) return;
+async function readShop() {
+  const response = await fetch('/merch/config.json', {
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw Error('Store configuration unavailable');
+  return response.json();
+}
+
+readShop().then(async shop => {
+  if (shop.approved !== true || !shop.token || !shop.checkoutHost ||
+      !shop.collections.length || !shop.currencies.length) return;
   const link = document.createElement('a');
   link.href = '/merch/';
   link.textContent = 'Merch';
@@ -38,8 +38,10 @@
   if (store) link.setAttribute('aria-current', 'page');
   document.querySelector('#site-nav .btn')?.before(link);
   if (store || location.pathname === '/') {
-    import('/merch/store.js').then(module => module.start(shop)).catch(() => {
-      if (store) document.querySelector('#notice').textContent = 'Please reload to try again.';
-    });
+    const module = await import('/merch/store.js');
+    await module.start(shop, readShop);
   }
-})();
+}).catch(() => {
+  const notice = document.querySelector('.shop #notice');
+  if (notice) notice.textContent = 'Please reload to try again.';
+});

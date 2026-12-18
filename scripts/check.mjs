@@ -88,6 +88,18 @@ async function checkRedirects(pages) {
     if (seen.has(from)) problems.push(`netlify.toml: duplicate from ${from}`);
     seen.set(from, status);
 
+    // Non-forced splats let Netlify serve existing files before legacy fallbacks.
+    if (field("force") === "true" && from.startsWith("/")) {
+      const prefix = from.endsWith("/*") ? from.slice(0, -1) : null;
+      const native = ["/merch/", "/merch/product/", "/merch/store.js", "/merch/config.json"];
+      if (native.some(path => prefix ? path.startsWith(prefix) : path === from || path === from + "/")) {
+        problems.push(`netlify.toml: forced ${from} overrides the native storefront`);
+      }
+    }
+    if (from === "/merch/*" && (status !== 301 || to !== "https://epsilonrecords.bandcamp.com")) {
+      problems.push("netlify.toml: preserve the legacy merch redirect");
+    }
+
     // A redirect that shadows a real page is almost always a mistake. A
     // redirect from the extension-less form (/about) to the page (/about/) is
     // the intended pattern, so only an exact match counts.
@@ -101,6 +113,7 @@ async function checkRedirects(pages) {
     }
   }
 
+  if (!seen.has("/merch/*")) problems.push("netlify.toml: missing legacy merch fallback");
   return problems;
 }
 

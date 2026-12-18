@@ -24,7 +24,7 @@ function photo(image, alt) {
   return img;
 }
 
-export async function start(shop) {
+export async function start(shop, readShop) {
   const catalog = document.querySelector("#catalog");
   const cart = document.querySelector("#cart");
   const notice = document.querySelector("#notice");
@@ -32,32 +32,39 @@ export async function start(shop) {
   let currency = shop.currencies[0],
     lines = [],
     products = [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (shop.currencies.includes(saved?.currency)) currency = saved.currency;
-    const seen = new Set();
-    for (const line of saved?.lines || []) {
-      if (
-        typeof line?.id === "string" &&
-        !seen.has(line.id) &&
-        Number.isInteger(line.quantity) &&
-        line.quantity > 0 &&
-        line.quantity <= 99
-      ) {
-        seen.add(line.id);
-        lines.push({ id: line.id, quantity: line.quantity });
-      }
-    }
-  } catch {
-    /* Storage is optional. */
-  }
-  function save() {
+  const currencyKey = key + ":currency";
+  let persistent = Boolean(navigator.locks);
+  function readLines() {
+    if (!persistent) return lines;
+    let saved;
     try {
-      localStorage.setItem(key, JSON.stringify({ currency, lines }));
+      saved = JSON.parse(localStorage.getItem(key));
     } catch {
-      notice.textContent = "Cart changes cannot be saved on this device.";
+      return lines;
     }
+    const seen = new Set();
+    if (!Array.isArray(saved?.lines)) return [];
+    return saved.lines.filter((line) => {
+      if (
+        typeof line?.id !== "string" ||
+        seen.has(line.id) ||
+        !Number.isInteger(line.quantity) ||
+        line.quantity < 1 ||
+        line.quantity > 99
+      )
+        return false;
+      seen.add(line.id);
+      return true;
+    });
   }
+  try {
+    const savedCurrency = localStorage.getItem(currencyKey);
+    if (shop.currencies.includes(savedCurrency)) currency = savedCurrency;
+  } catch {
+    persistent = false;
+  }
+  lines = readLines();
+
   const money = (value) =>
     new Intl.NumberFormat("en", { style: "currency", currency }).format(value);
   async function api(path, items) {
@@ -159,7 +166,11 @@ export async function start(shop) {
     selector.add(new Option(code, code, false, code === currency));
   selector.onchange = () => {
     currency = selector.value;
-    save();
+    try {
+      localStorage.setItem(currencyKey, currency);
+    } catch {
+      notice.textContent = "Currency cannot be saved on this device.";
+    }
     refresh();
   };
   const jump = link("Cart", "#cart");
@@ -187,9 +198,9 @@ export async function start(shop) {
       p.variants.findIndex((v) => available(p, v) > 0),
     );
     const price = el("p", null, { role: "status" });
-    const add = button("Add to cart", () => {
+    const add = button("Add to cart", async () => {
       const v = p.variants[variants.selectedIndex];
-      change(v.id, quantity(v.id) + 1);
+      await change(v.id, 1);
       cart.focus();
     });
     add.classList.add("btn-primary");
@@ -252,19 +263,51 @@ export async function start(shop) {
       limit: v ? Math.min(99, available(p, v)) : 0,
     };
   }
-  function change(id, n) {
-    const line = lines.find((l) => l.id === id);
-    if (n > resolve({ id }).limit && n > quantity(id)) {
-      notice.textContent = "No more available.";
-      return;
+  // Serialize edits across tabs. Apply deltas to the current saved lines,
+  // never to the quantities captured when a button was rendered.
+  function change(id, delta) {
+    function edit() {
+      lines = readLines();
+      const n = delta === 0 ? 0 : quantity(id) + delta;
+      if (n < 0 || (delta > 0 && n > resolve({ id }).limit)) {
+        notice.textContent = "No more available.";
+        drawCart();
+        return;
+      }
+      const line = lines.find((l) => l.id === id);
+      if (!n) lines = lines.filter((l) => l.id !== id);
+      else if (line) line.quantity = n;
+      else lines.push({ id, quantity: n });
+      if (persistent) {
+        try {
+          localStorage.setItem(key, JSON.stringify({ lines }));
+        } catch {
+          persistent = false;
+        }
+      }
+      notice.textContent = persistent
+        ? "Cart updated."
+        : "Cart saved on this page only.";
+      drawCart();
     }
-    if (!n) lines = lines.filter((l) => l.id !== id);
-    else if (line) line.quantity = n;
-    else lines.push({ id, quantity: n });
-    notice.textContent = "Cart updated.";
-    save();
-    drawCart();
+    return persistent ? navigator.locks.request(key, edit) : edit();
   }
+  function syncCart() {
+    const latest = readLines();
+    if (JSON.stringify(lines) === JSON.stringify(latest)) return false;
+    lines = latest;
+    drawCart();
+    notice.textContent = "Cart changed in another tab. Review your cart.";
+    return true;
+  }
+  window.addEventListener("storage", (event) => {
+    if (
+      (event.key === key || event.key === null) &&
+      !cart.inert &&
+      !cart.hidden
+    )
+      syncCart();
+  });
   function drawCart() {
     cart.hidden = false;
     jump.textContent =
@@ -281,8 +324,8 @@ export async function start(shop) {
       const edit = (text, label, next) => {
         const b = button(
           text,
-          () => {
-            change(id, next);
+          async () => {
+            await change(id, next === 0 ? 0 : next - n);
             const target = [...cart.querySelectorAll("button")].find(
               (x) => x.ariaLabel === b.ariaLabel && !x.disabled,
             );
@@ -325,10 +368,21 @@ export async function start(shop) {
     cart.inert = catalog.inert = selector.disabled = on;
     catalog.ariaBusy = String(on);
   }
+  // Recheck the deployed approval and collection list at both handoff boundaries.
+  async function stillCurrent() {
+    const latest = await readShop();
+    if (JSON.stringify(latest) !== JSON.stringify(shop)) {
+      notice.textContent =
+        "Store settings changed. Reload before checking out.";
+      return false;
+    }
+    return !syncCart();
+  }
   async function checkout() {
     busy(true);
     notice.textContent = "Checking prices and availability…";
     try {
+      if (!(await stillCurrent())) return;
       const before = lines.map(resolve);
       await load();
       const current = lines.map(resolve);
@@ -345,6 +399,7 @@ export async function start(shop) {
           "Prices or availability changed. Review your cart.";
         return;
       }
+      if (!(await stillCurrent())) return;
       const order = await api(
         "carts",
         lines.map((l) => ({ variantId: l.id, quantity: l.quantity })),
@@ -369,7 +424,7 @@ export async function start(shop) {
         cartId: order.id,
         cartCurrency: currency,
       });
-      location.assign(url);
+      if (await stillCurrent()) location.assign(url);
     } catch {
       notice.textContent =
         "Checkout unavailable. Reload to review your cart and try again.";
@@ -383,6 +438,7 @@ export async function start(shop) {
     cart.hidden = true;
     try {
       await load();
+      lines = readLines();
       render();
     } catch {
       catalog.replaceChildren(

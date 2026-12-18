@@ -7,13 +7,15 @@ const base = "http://127.0.0.1:8117";
 const img = "https://imgproxy.fourthwall.com/";
 const images = [{ url: img + "front" }, { url: img + "back" }];
 const browserTest = async (browser) => {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
   });
-  page.setDefaultTimeout(45000);
+  const page = await context.newPage();
+  context.setDefaultTimeout(90000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  let active = false,
+  let cartPosts = 0,
+    active = false,
     mode = "",
     price = 25,
     left = 3,
@@ -54,18 +56,14 @@ const browserTest = async (browser) => {
   const csp = fs
     .readFileSync("netlify.toml", "utf8")
     .match(/Content-Security-Policy = "(.+)"/)[1];
-  await page.route("**/*", async (r) => {
+  await page.context().route("**/*", async (r) => {
     const u = new URL(r.request().url());
     if (u.origin === base) {
       const response = await r.fetch();
-      if (active && u.pathname === "/nav.js")
-        return r.fulfill({
-          response,
-          body: (await response.text()).replace(
-            /const shop = \{[\s\S]*?\n  \};/,
-            "const shop = " + JSON.stringify(config) + ";",
-          ),
-        });
+      if (active && u.pathname === "/merch/config.json") {
+        if (mode === "config-error") return r.fulfill({ status: 503 });
+        return r.fulfill({ json: config });
+      }
       return r.fulfill({
         response,
         headers: { ...response.headers(), "content-security-policy": csp },
@@ -87,6 +85,8 @@ const browserTest = async (browser) => {
     const list = products(currency);
     const headers = { "access-control-allow-origin": "*" };
     if (u.pathname === "/v1/carts") {
+      cartPosts++;
+      if (mode === "disable-after-post") config.approved = false;
       const items = r
         .request()
         .postDataJSON()
@@ -100,6 +100,7 @@ const browserTest = async (browser) => {
       return r.fulfill({ headers, json: { id: "test", items } });
     }
     assert.equal(u.pathname, "/v1/collections/label/products");
+    if (mode === "disable-during-load") config.approved = false;
     if (mode === "error") return r.fulfill({ headers, status: 503 });
     const n = Number(u.searchParams.get("page"));
     return r.fulfill({
@@ -111,7 +112,7 @@ const browserTest = async (browser) => {
     });
   });
   async function check(name) {
-    await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.evaluate(() => document.fonts.ready);
     assert(
       await page.evaluate(
@@ -140,6 +141,7 @@ const browserTest = async (browser) => {
   await goto("/merch/");
   assert.equal(requests, 0);
   assert.equal(await page.locator('#site-nav a[href="/merch/"]').count(), 0);
+  await wait("Merch is currently unavailable");
   active = true;
   await goto("/");
   await wait("Shop Archive tee");
@@ -159,15 +161,62 @@ const browserTest = async (browser) => {
   assert(await page.getByText("Add to cart").isDisabled());
   await page.locator(".merch-detail select").selectOption("tee1");
   await check("detail");
+  // Simulate a suspended tab that missed storage events.
+  const stale = await page.context().newPage();
+  await stale.addInitScript(() =>
+    window.addEventListener("storage", (e) => e.stopImmediatePropagation()),
+  );
+  await stale.goto(base + "/merch/product/?slug=cap");
+  await stale.getByText("Your cart is empty").waitFor();
   await click("Add to cart");
+  await wait("Cart (1)");
+  mode = "error";
+  await stale.getByLabel("Currency").selectOption("USD");
+  await stale.getByText("Try again").waitFor();
+  mode = "";
+  await stale.reload();
+  await stale.getByText("Cart (1)").waitFor();
+  await stale.getByLabel("Currency").selectOption("GBP");
+  await stale.getByText("Subtotal £23.00", { exact: false }).waitFor();
+  await Promise.all([
+    click("Add to cart"),
+    stale.getByText("Add to cart").click(),
+  ]);
+  await wait("Cart (3)");
+  await stale.close();
+  await click("−");
+  await wait("Cart (2)");
   await click("All merch");
   await click("Studio cap");
-  await click("Add to cart");
   await page.reload();
   await click("+");
   await wait("Subtotal £69.00");
   await page.setViewportSize({ width: 360, height: 800 });
   await check("mobile");
+  config.approved = false;
+  await click("Checkout");
+  await wait("Store settings changed");
+  config.approved = true;
+  config.collections = ["replacement"];
+  await click("Checkout");
+  await wait("Store settings changed");
+  config.collections = ["label"];
+  mode = "config-error";
+  await click("Checkout");
+  await wait("Checkout unavailable");
+  assert.equal(cartPosts, 0);
+  mode = "disable-during-load";
+  await click("Checkout");
+  await wait("Store settings changed");
+  assert.equal(cartPosts, 0);
+  config.approved = true;
+  mode = "disable-after-post";
+  await click("Checkout");
+  await wait("Store settings changed");
+  assert.equal(cartPosts, 1);
+  assert(page.url().startsWith(base));
+  config.approved = true;
+  mode = "";
   left = 1;
   await click("Checkout");
   await wait("Quantity unavailable");

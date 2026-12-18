@@ -39,6 +39,12 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+# Open tabs recheck approval before cart creation and checkout.
+[[headers]]
+  for = "/merch/config.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
 [[headers]]
   for = "/favicon.svg"
   [headers.values]
@@ -108,19 +114,11 @@
   to = "/anr-guide/"
   status = 301
 
-# The shop is gone: /merch and its ~38 product URLs 301 to the external store (0003).
-
-[[redirects]]
-  from = "/merch"
-  to = "https://epsilonrecords.bandcamp.com"
-  status = 301
-  force = true
-
+# Existing files serve the native store. Only missing legacy product paths redirect (0003).
 [[redirects]]
   from = "/merch/*"
   to = "https://epsilonrecords.bandcamp.com"
   status = 301
-  force = true
 
 # Membership, onboarding, cart and accounts are dropped (0003): 410 Gone, not a
 # redirect, so search engines drop them instead of following them somewhere else.
