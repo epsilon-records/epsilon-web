@@ -1386,6 +1386,11 @@ h3 { font-weight: var(--weight-heading); }
 main > .band:last-child { border-bottom: 0; }
 .footer nav a { color: var(--text); }
 .footer nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* The sister site, kept quiet: on hover or focus the pawn advances one square. */
+.footer-chess { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--muted); font-size: var(--step--1); text-wrap: balance; }
+.footer-chess svg { flex: none; width: 12px; height: 16px; fill: currentColor; transition: transform var(--dur-2) var(--ease-out); }
+.footer-chess:hover, .footer-chess:focus-visible { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.footer-chess:hover svg, .footer-chess:focus-visible svg { transform: translateY(-6px); }
 .footer-brand .theme-switch { margin-top: 12px; align-self: flex-start; }
 .subnav { border-bottom: var(--border-width) solid var(--line); font-weight: 700; }
 .subnav a { color: var(--text); }
@@ -1407,7 +1412,8 @@ main > .band:last-child { border-bottom: 0; }
   .nav-links a[aria-current="page"]:not(.btn):hover { color: var(--on-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .socials a { transition: none; }
+  .btn, .socials a, .footer-chess svg { transition: none; }
+  .footer-chess:hover svg, .footer-chess:focus-visible svg { transform: none; }
   .btn:hover, .btn:active, .socials a:hover { transform: none; box-shadow: var(--shadow); }
 }
 /* Theme switch: a segmented control built by theme.js. */
