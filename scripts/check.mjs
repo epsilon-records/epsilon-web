@@ -8,6 +8,8 @@
 // - sitemap.xml lists every indexable page (noindex pages are exempt)
 // - pages carrying data-placeholder (content not yet migrated) are listed as warnings
 // - every page's footer links the privacy notice (/privacy/)
+// - every page's footer links Epsilon Chess once, as a followed link with its full text
+//   (the disabled merch shells are exempt)
 // - data-required="<fact>" marks a fact only Nate can supply (e.g. the privacy
 //   notice's controller and contact). A warning by default, so PR checks stay
 //   green while a draft is reviewed; with --release (the deploy job) it fails,
@@ -235,6 +237,13 @@ async function main() {
     problems.push(...checkCsp(rel, src, csp));
     const footer = /<footer[\s\S]*<\/footer>/.exec(src)?.[0] ?? "";
     if (!footer.includes('href="/privacy/"')) problems.push(`${rel}: footer does not link /privacy/`);
+    if (!url.startsWith("/merch/")) {
+      const chess = [...footer.matchAll(/<a\b([^>]*href="https:\/\/epsilonchess\.org"[^>]*)>([\s\S]*?)<\/a>/g)];
+      const text = chess[0]?.[2].replace(/<svg\b[^>]*aria-hidden="true"[\s\S]*?<\/svg>/, "").trim();
+      if (chess.length !== 1 || text !== "Epsilon Chess, from the Epsilon Records software studio" || /nofollow/.test(chess[0][1])) {
+        problems.push(`${rel}: footer must link https://epsilonchess.org once, followed, with its full text`);
+      }
+    }
     if (!/<title>[^<]+<\/title>/.test(src)) problems.push(`${rel}: no <title>`);
     if (!is404 && !/<meta name="description" content="[^"]+"/.test(src)) {
       problems.push(`${rel}: no meta description`);
